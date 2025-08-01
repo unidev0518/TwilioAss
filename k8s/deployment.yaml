@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-activity-service
+  labels:
+    app: user-activity-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: user-activity-service
+  template:
+    metadata:
+      labels:
+        app: user-activity-service
+    spec:
+      containers:
+      - name: user-activity-service
+        image: user-activity-service:latest
+        ports:
+        - containerPort: 8080
+        env:
+        - name: REDIS_ADDR
+          value: "redis-service:6379"
+        - name: ACTIVE_THRESHOLD
+          value: "10"
+        - name: TIME_WINDOW_HOURS
+          value: "24"
+        - name: PORT
+          value: "8080"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "250m"
+          limits:
+            memory: "128Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-activity-service
+spec:
+  selector:
+    app: user-activity-service
+  ports:
+  - port: 80
+    targetPort: 8080
+  type: LoadBalancer 
